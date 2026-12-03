@@ -1,0 +1,101 @@
+import java.math.BigDecimal;
+
+interface BankAccount {
+    void deposit(BigDecimal amount);
+    BigDecimal balance();
+}
+
+interface Withdrawable {
+    void withdraw(BigDecimal amount);
+}
+
+class SavingsAccount implements BankAccount, Withdrawable {
+
+    private BigDecimal balance = BigDecimal.ZERO;
+
+    public void deposit(BigDecimal amount) {
+        validate(amount);
+        balance = balance.add(amount);
+    }
+
+    public BigDecimal balance() {
+        return balance;
+    }
+
+    public void withdraw(BigDecimal amount) {
+        validate(amount);
+
+        if (balance.compareTo(amount) < 0)
+            throw new IllegalStateException("Insufficient balance");
+
+        balance = balance.subtract(amount);
+    }
+
+    static void validate(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0)
+            throw new IllegalArgumentException("Invalid amount");
+    }
+}
+
+class CurrentAccount implements BankAccount, Withdrawable {
+
+    private BigDecimal balance = BigDecimal.ZERO;
+
+    public void deposit(BigDecimal amount) {
+        SavingsAccount.validate(amount);
+        balance = balance.add(amount);
+    }
+
+    public BigDecimal balance() {
+        return balance;
+    }
+
+    public void withdraw(BigDecimal amount) {
+        SavingsAccount.validate(amount);
+        balance = balance.subtract(amount);
+    }
+}
+
+class FixedDepositAccount implements BankAccount {
+
+    private BigDecimal balance = BigDecimal.ZERO;
+
+    public void deposit(BigDecimal amount) {
+        SavingsAccount.validate(amount);
+        balance = balance.add(amount);
+    }
+
+    public BigDecimal balance() {
+        return balance;
+    }
+}
+
+public class Case2_BankingLSP {
+
+    static void addFunds(BankAccount account) {
+        account.deposit(new BigDecimal("500"));
+
+        System.out.println(
+            account.getClass().getSimpleName()
+            + " Balance: " + account.balance()
+        );
+    }
+
+    public static void main(String[] args) {
+
+        BankAccount[] accounts = {
+            new SavingsAccount(),
+            new CurrentAccount(),
+            new FixedDepositAccount()
+        };
+
+        for (BankAccount account : accounts)
+            addFunds(account);
+
+        Withdrawable account = new SavingsAccount();
+
+        account.withdraw(new BigDecimal("10"));
+
+        System.out.println("Withdrawal Successful");
+    }
+}
