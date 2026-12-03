@@ -1,0 +1,100 @@
+import java.util.*;
+
+interface SpotAllocator {
+    String allocate(String vehicleType);
+    int availableSpots();
+}
+
+class FirstFitAllocator implements SpotAllocator {
+    private Map<String, String> spots = new LinkedHashMap<>();
+
+    FirstFitAllocator(int count) {
+        if (count <= 0)
+            throw new IllegalArgumentException("Invalid count");
+
+        for (int i = 1; i <= count; i++)
+            spots.put("P" + i, null);
+    }
+
+    public String allocate(String type) {
+        if (type == null || type.isBlank())
+            throw new IllegalArgumentException("Invalid vehicle");
+
+        for (String id : spots.keySet()) {
+            if (spots.get(id) == null) {
+                spots.put(id, type);
+                return id;
+            }
+        }
+
+        throw new IllegalStateException("No parking available");
+    }
+
+    public int availableSpots() {
+        return (int) spots.values().stream()
+                .filter(Objects::isNull).count();
+    }
+}
+
+class SmallVehicleAllocator implements SpotAllocator {
+    private FirstFitAllocator delegate;
+
+    SmallVehicleAllocator(int count) {
+        delegate = new FirstFitAllocator(count);
+    }
+
+    public String allocate(String type) {
+        if (!type.equalsIgnoreCase("CAR") &&
+            !type.equalsIgnoreCase("BIKE"))
+            throw new IllegalArgumentException("Invalid vehicle");
+
+        return delegate.allocate(type);
+    }
+
+    public int availableSpots() {
+        return delegate.availableSpots();
+    }
+}
+
+class SaboteurAllocator implements SpotAllocator {
+    public String allocate(String type) {
+        return "FAKE";
+    }
+
+    public int availableSpots() {
+        return 1;
+    }
+}
+
+public class Case1_SmartParking {
+
+    static void contractTest(SpotAllocator allocator) {
+        int before = allocator.availableSpots();
+
+        String spot = allocator.allocate("CAR");
+
+        if (spot == null)
+            throw new AssertionError("Invalid allocation");
+
+        if (allocator.availableSpots() != before - 1)
+            throw new AssertionError("Contract violated");
+    }
+
+    public static void main(String[] args) {
+
+        SpotAllocator a1 = new FirstFitAllocator(3);
+        SpotAllocator a2 = new SmallVehicleAllocator(3);
+
+        contractTest(a1);
+        contractTest(a2);
+
+        System.out.println("First Fit Passed");
+        System.out.println("Small Vehicle Passed");
+
+        try {
+            contractTest(new SaboteurAllocator());
+        } catch (AssertionError e) {
+            System.out.println("Saboteur Detected");
+        }
+    }
+}
