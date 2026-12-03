@@ -1,0 +1,91 @@
+import java.util.*;
+
+record Patient(String id, String name) {}
+
+interface PatientRepository {
+    void save(Patient patient);
+}
+
+interface BillingStrategy {
+    double calculate(double amount);
+}
+
+interface HospitalEventListener {
+    void onPatientRegistered(Patient patient);
+}
+
+class InMemoryPatientRepository implements PatientRepository {
+
+    private Map<String, Patient> patients = new HashMap<>();
+
+    public void save(Patient patient) {
+        patients.put(patient.id(), patient);
+    }
+}
+
+class StandardBilling implements BillingStrategy {
+
+    public double calculate(double amount) {
+        return amount;
+    }
+}
+
+class SeniorDiscountBilling implements BillingStrategy {
+
+    public double calculate(double amount) {
+        return amount * 0.90;
+    }
+}
+
+class PatientRegistrationService {
+
+    private PatientRepository repository;
+
+    private List<HospitalEventListener> listeners =
+        new ArrayList<>();
+
+    PatientRegistrationService(PatientRepository repository) {
+        this.repository = repository;
+    }
+
+    void addListener(HospitalEventListener listener) {
+        listeners.add(listener);
+    }
+
+    void register(Patient patient) {
+
+        repository.save(patient);
+
+        for (HospitalEventListener listener : listeners)
+            listener.onPatientRegistered(patient);
+    }
+}
+
+public class Case5_HospitalSOLID {
+
+    public static void main(String[] args) {
+
+        PatientRepository repository =
+            new InMemoryPatientRepository();
+
+        PatientRegistrationService service =
+            new PatientRegistrationService(repository);
+
+        service.addListener(
+            p -> System.out.println(
+                "Patient Registered: " + p.name()
+            )
+        );
+
+        service.register(
+            new Patient("P101", "Asha")
+        );
+
+        BillingStrategy billing =
+            new SeniorDiscountBilling();
+
+        System.out.println(
+            "Bill Amount: " + billing.calculate(1000)
+        );
+    }
+}
