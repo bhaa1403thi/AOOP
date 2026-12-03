@@ -1,0 +1,86 @@
+
+import java.math.BigDecimal;
+import java.util.*;
+
+interface PaymentProcessor {
+    boolean pay(BigDecimal amount);
+}
+
+class CreditCardProcessor implements PaymentProcessor {
+
+    @Override
+    public boolean pay(BigDecimal amount) {
+        validate(amount);
+        System.out.println("Credit Card Payment");
+        return true;
+    }
+
+    static void validate(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Invalid amount");
+        }
+    }
+}
+
+class UpiProcessor implements PaymentProcessor {
+
+    @Override
+    public boolean pay(BigDecimal amount) {
+        CreditCardProcessor.validate(amount);
+
+        System.out.println("UPI Payment");
+
+        return amount.compareTo(new BigDecimal("100000")) <= 0;
+    }
+}
+
+class NetBankingProcessor implements PaymentProcessor {
+
+    @Override
+    public boolean pay(BigDecimal amount) {
+        CreditCardProcessor.validate(amount);
+
+        System.out.println("Net Banking Payment");
+
+        return true;
+    }
+}
+
+public class Case4_PaymentContracts {
+
+    static void contractTest(PaymentProcessor processor) {
+
+        boolean result = processor.pay(new BigDecimal("250"));
+
+        if (!result) {
+            throw new AssertionError("Valid payment rejected");
+        }
+
+        try {
+            processor.pay(BigDecimal.ZERO);
+
+            throw new AssertionError("Invalid payment accepted");
+
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid amount rejected");
+        }
+    }
+
+    public static void main(String[] args) {
+
+        List<PaymentProcessor> processors = Arrays.asList(
+            new CreditCardProcessor(),
+            new UpiProcessor(),
+            new NetBankingProcessor()
+        );
+
+        for (PaymentProcessor processor : processors) {
+
+            contractTest(processor);
+
+            System.out.println(
+                processor.getClass().getSimpleName() + " Passed"
+            );
+        }
+    }
+}
