@@ -1,0 +1,108 @@
+
+import java.util.*;
+
+interface Registerable {
+    void register(String studentId);
+}
+
+interface Assessable {
+    double calculateGrade(double marks);
+}
+
+interface PrerequisiteCheckable {
+    boolean prerequisitesMet(Set<String> completed);
+}
+
+abstract class Course implements Registerable {
+    private String code;
+
+    Course(String code) {
+        this.code = code;
+    }
+
+    public String getCode() {
+        return code;
+    }
+}
+
+class RegularCourse extends Course
+        implements Assessable, PrerequisiteCheckable {
+
+    RegularCourse(String code) {
+        super(code);
+    }
+
+    @Override
+    public void register(String id) {
+        System.out.println(id + " registered for " + getCode());
+    }
+
+    @Override
+    public double calculateGrade(double marks) {
+        return Math.max(0, Math.min(100, marks));
+    }
+
+    @Override
+    public boolean prerequisitesMet(Set<String> completed) {
+        return true;
+    }
+}
+
+class LabCourse extends Course implements Assessable {
+
+    LabCourse(String code) {
+        super(code);
+    }
+
+    @Override
+    public void register(String id) {
+        System.out.println(id + " registered for lab " + getCode());
+    }
+
+    @Override
+    public double calculateGrade(double marks) {
+        return Math.max(0, Math.min(100, marks));
+    }
+}
+
+class ResearchCourse extends Course
+        implements PrerequisiteCheckable {
+
+    ResearchCourse(String code) {
+        super(code);
+    }
+
+    @Override
+    public void register(String id) {
+        System.out.println(id + " registered for research " + getCode());
+    }
+
+    @Override
+    public boolean prerequisitesMet(Set<String> completed) {
+        return completed.contains("RESEARCH-METHODS");
+    }
+}
+
+public class Case3_CourseRegistration {
+
+    public static void main(String[] args) {
+
+        List<Course> courses = Arrays.asList(
+            new RegularCourse("CS101"),
+            new LabCourse("CS102"),
+            new ResearchCourse("CS499")
+        );
+
+        for (Course course : courses) {
+            course.register("STU01");
+        }
+
+        ResearchCourse research = new ResearchCourse("CS499");
+
+        System.out.println("Prerequisite: " +
+            research.prerequisitesMet(
+                Set.of("RESEARCH-METHODS")
+            )
+        );
+    }
+}
